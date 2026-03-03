@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>The Great Game - Puzzle</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    
+    /* 1. PUZZLE PAGE (The Bait) */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .icon-box {
+      font-size: 100px;
+      margin-bottom: 20px;
+      filter: drop-shadow(0 10px 10px rgba(0,0,0,0.1));
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-15px); }
+    }
+
+    #splash-screen h1 { color: #111; font-size: 2.2rem; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 3px; }
+    #splash-screen p { color: #666; margin-bottom: 40px; font-size: 1.1rem; max-width: 300px; line-height: 1.4; }
+    
+    .start-btn {
+      padding: 20px 60px;
+      font-size: 1.2rem;
+      background: #000;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      letter-spacing: 2px;
+      border-radius: 4px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    /* 2. LOADING & GLITCH POPUP */
+    #loader-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      z-index: 101;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .progress-container { width: 280px; height: 8px; background: #eee; border-radius: 10px; overflow: hidden; margin-top: 20px; }
+    .progress-bar { width: 0%; height: 100%; background: #000; }
+
+    #glitch-popup {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #ff0000;
+      color: white;
+      padding: 30px;
+      font-weight: bold;
+      z-index: 105;
+      font-family: sans-serif;
+      border: 5px solid black;
+      text-align: center;
+    }
+
+    /* 3. VIRUS CONTENT (The Trap) */
+    #virus-container {
+      display: none;
+      height:100%;
+      background:#000;
+      color:#0f0;
+      font-family: 'Courier New', monospace;
+      overflow:hidden;
+      position: fixed;
+      inset: 0;
+      z-index: 102;
+    }
+    
+    .container { position:relative; height:100%; padding:20px; display:flex; flex-direction:column; justify-content:space-between; z-index: 10; }
+    .header { color:#f00; font-size: clamp(2.5rem, 10vw, 4.5rem); text-align:center; text-shadow:0 0 20px #f00; animation:flicker 0.1s infinite alternate; font-weight: 900; }
+    .ip-box { background:rgba(40,0,0,0.6); border:3px solid #f00; padding:15px; text-align: center;}
+    .your-ip { color:#0f0; font-size: clamp(1.8rem, 8vw, 2.8rem); text-shadow:0 0 10px #0f0; }
+    .messages { font-size: 1.1rem; color:#00ff00; flex-grow:1; overflow-y: auto; margin: 20px 0; border-left: 2px solid #333; padding-left: 10px;}
+    .red { color:#ff4444; font-weight:bold; }
+    #countdown { font-size: 3.5rem; color:#ff0000; font-weight:bold; text-align:center; display:block; text-shadow: 0 0 15px red; }
+    
+    .matrix { position:fixed; inset:0; pointer-events:none; z-index:1; opacity:0.1; background: repeating-linear-gradient(0deg, #0f0 0px, #0f0 1px, transparent 1px, transparent 2px); background-size: 100% 3px; }
+    .scan { position:absolute; inset:0; pointer-events:none; z-index: 2; background:linear-gradient(to bottom, transparent 40%, rgba(255,0,0,0.2) 50%, transparent 60%); animation:scan 3s linear infinite; }
+    
+    @keyframes flicker { 0% { opacity: 1; } 100% { opacity: 0.7; } }
+    @keyframes scan { 0% { transform: translateY(-100%); } 100% { transform: translateY(100%); } }
+  </style>
+</head>
+<body>
+
+<div id="splash-screen">
+  <div class="icon-box">🔍🕵️‍♂️🎻</div>
+  <h1>The Great Game</h1>
+  <p>"Solve the puzzle to get the surprise"</p>
+  <button class="start-btn" onclick="startLoading()">START PUZZLE</button>
+</div>
+
+<div id="loader-overlay">
+  <p id="loader-text" style="font-weight: bold; font-family: sans-serif;">Initializing Sherlock Protocol...</p>
+  <div class="progress-container"><div class="progress-bar" id="p-bar"></div></div>
+</div>
+
+<div id="glitch-popup">
+  <h1>⚠ ACCESS DENIED ⚠</h1>
+  <p>SYSTEM BREACH DETECTED</p>
+</div>
+
+<div id="virus-container">
+  <div class="matrix"></div>
+  <div class="scan"></div>
+  <div class="container">
+    <div class="header">SYSTEM FAILURE</div>
+    <div class="ip-box">
+      <div style="color:#f66; font-size: 0.9rem;">TARGET_IP_EXPOSED:</div>
+      <div class="your-ip" id="ip">TRACKING...</div>
+    </div>
+    <div class="messages" id="log">
+      <p>→ <span class="red">ROOT_ACCESS: GRANTED</span></p>
+      <p id="location-line">→ Locating user...</p>
+      <p>→ <span class="red">UPLOADING PRIVATE_FILES.ZIP</span></p>
+    </div>
+    <div class="countdown-box">
+      <div style="text-align:center; color:#aaa; font-size:0.8rem;">REMAINING TIME TO TOTAL WIPE:</div>
+      <span id="countdown">04:00:00</span>
+      <p class="red" style="text-align:center; margin-top:5px;">SEND 0.08 BTC TO ABORT</p>
+    </div>
+  </div>
+</div>
+
+<script>
+let secs = 4 * 3600;
+let audioCtx;
+
+function startLoading() {
+  document.getElementById('splash-screen').style.display = 'none';
+  document.getElementById('loader-overlay').style.display = 'flex';
+  
+  let width = 0;
+  const bar = document.getElementById('p-bar');
+  const text = document.getElementById('loader-text');
+  
+  const interval = setInterval(() => {
+    if (width >= 100) {
+      clearInterval(interval);
+      showGlitch();
+    } else {
+      width += Math.random() * 10; 
+      if(width > 40) text.innerText = "Connecting to 221B Baker St...";
+      if(width > 80) text.innerText = "Unlocking Surprise...";
+      bar.style.width = width + '%';
+    }
+  }, 120);
+}
+
+function showGlitch() {
+  document.getElementById('loader-overlay').style.display = 'none';
+  const popup = document.getElementById('glitch-popup');
+  popup.style.display = 'block';
+  
+  // Quick flash and then the virus
+  setTimeout(() => {
+    popup.style.display = 'none';
+    activateVirusEffects();
+  }, 800);
+}
+
+function activateVirusEffects() {
+  document.getElementById('virus-container').style.display = 'block';
+
+  // Fullscreen trigger
+  if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(()=>{});
+  }
+
+  // Audio: Static White Noise
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const bufferSize = audioCtx.sampleRate * 2;
+    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) { output[i] = Math.random() * 2 - 1; }
+
+    const whiteNoise = audioCtx.createBufferSource();
+    whiteNoise.buffer = noiseBuffer;
+    whiteNoise.loop = true;
+
+    const gainNode = audioCtx.createGain();
+    gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime); 
+    whiteNoise.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    
+    audioCtx.resume().then(() => whiteNoise.start());
+  } catch(e) {}
+
+  // Heavy Vibration
+  if ("vibrate" in navigator) {
+    navigator.vibrate([500, 100, 500, 100, 500]);
+    setInterval(() => navigator.vibrate(100), 3000);
+  }
+
+  // Timer & Logs
+  setInterval(() => {
+    let h = Math.floor(secs / 3600).toString().padStart(2, '0');
+    let m = Math.floor((secs % 3600) / 60).toString().padStart(2, '0');
+    let s = (secs % 60).toString().padStart(2, '0');
+    document.getElementById('countdown').textContent = `${h}:${m}:${s}`;
+    if (secs > 0) secs--;
+  }, 1000);
+
+  const log = document.getElementById('log');
+  const lines = ["→ <span class='red'>FRONT_CAM: ACTIVE</span>", "→ Keylogging passwords...", "→ Mirroring system display..."];
+  let i = 0;
+  setInterval(() => {
+    if(i < lines.length) {
+      const p = document.createElement('p');
+      p.innerHTML = lines[i];
+      log.appendChild(p);
+      i++;
+    }
+  }, 3000);
+}
+
+// Background IP detection
+fetch('https://ipapi.co/json/').then(r => r.json()).then(d => {
+  document.getElementById('ip').textContent = d.ip;
+  document.getElementById('location-line').innerHTML = `→ User Locating: ${d.city}, ${d.country_name}`;
+}).catch(() => {
+  document.getElementById('ip').textContent = "127.0.0.1";
+});
+</script>
+
+</body>
+</html>
